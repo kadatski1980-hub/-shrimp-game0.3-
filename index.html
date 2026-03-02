@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>🦐 Креветка в море</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0a1628;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;font-family:Arial,sans-serif;overflow:hidden;touch-action:none}
+#s-start,#s-game,#s-result,#s-wait{width:100%;max-width:420px;display:none;flex-direction:column;align-items:center;padding:20px;gap:18px}
+.on{display:flex!important}
+#s-game{padding:0;position:relative}
+.title{font-size:2.2em;font-weight:900;color:#00e5ff;text-shadow:0 0 20px #00e5ff88;letter-spacing:2px;text-align:center}
+.sub{color:#80d8ff;font-size:1em;line-height:1.6;text-align:center}
+.info{background:linear-gradient(135deg,#1a3a5c,#0d2240);border:2px solid #00e5ff44;border-radius:16px;padding:16px;color:#fff;font-size:.88em;line-height:1.8;width:100%}
+.info b{color:#00e5ff}
+.btn{background:linear-gradient(135deg,#00b8d4,#0097a7);color:#fff;border:none;border-radius:50px;padding:16px 44px;font-size:1.15em;font-weight:700;cursor:pointer;letter-spacing:1px}
+.btn:active{transform:scale(.96)}
+canvas{display:block;width:100%;max-width:420px;touch-action:none}
+#hud{position:absolute;top:10px;left:0;right:0;display:flex;justify-content:space-between;padding:0 16px;pointer-events:none;z-index:10}
+.hb{background:#00000077;border-radius:10px;padding:6px 14px;color:#fff;font-size:.9em;font-weight:700}
+.hb span{color:#00e5ff}
+.rt{font-size:1.8em;font-weight:900;color:#00e5ff;text-align:center}
+.rs{color:#80d8ff;font-size:1em;text-align:center}
+.pb{background:linear-gradient(135deg,#1a3a5c,#0d2240);border:2px solid #00e5ff;border-radius:16px;padding:20px;width:100%;text-align:center}
+.pl{color:#80d8ff;font-size:.85em;margin-bottom:8px}
+.pc{font-size:2em;font-weight:900;color:#00e5ff;letter-spacing:4px;text-shadow:0 0 15px #00e5ff88;cursor:pointer;user-select:all}
+.pd{color:#4caf50;font-size:1.1em;font-weight:700;margin-top:8px}
+.pe{color:#80d8ff88;font-size:.8em;margin-top:6px}
+.ch{color:#80d8ff44;font-size:.75em;margin-top:4px}
+.cm{color:#4caf50;font-size:.8em;opacity:0;transition:opacity .3s;margin-top:4px}
+.wt{font-size:1.6em;font-weight:900;color:#ff6b6b;text-align:center}
+.wtx{color:#80d8ff;font-size:.95em;line-height:1.6;text-align:center}
+.tb{background:linear-gradient(135deg,#1a2040,#0d1628);border:2px solid #ff6b6b44;border-radius:16px;padding:20px;color:#fff;font-size:1.5em;font-weight:900;letter-spacing:2px;text-align:center}
+.tl{color:#ff6b6b88;font-size:.6em;display:block;margin-bottom:4px}
+.ob{position:fixed;top:0;left:0;right:0;bottom:0;background:linear-gradient(180deg,#0a1628 0%,#0d2040 50%,#0a1628 100%);z-index:-1;overflow:hidden}
+.bub{position:absolute;border-radius:50%;background:#00e5ff11;animation:rise linear infinite}
+@keyframes rise{from{transform:translateY(100vh) scale(0);opacity:.5}to{transform:translateY(-100px) scale(1);opacity:0}}
+</style>
+</head>
+<body>
+<div class="ob" id="bg"></div>
+
+<div id="s-start" class="on">
+  <div class="title">🦐 Креветка<br>в море</div>
+  <div class="sub">Помоги креветке проплыть сквозь водоросли<br>и получи скидку на заказ!</div>
+  <div class="info">
+    🌊 <b>Нажимай на экран</b> — креветка плывёт вверх<br>
+    Избегай водорослей сверху и снизу<br><br>
+    ⏱ 5–10 сек → <b>5%</b> | 10–20 сек → <b>10%</b><br>
+    20–30 сек → <b>15%</b> | 30+ сек → <b>20%</b><br><br>
+    🕐 Промокод действует <b>24 часа</b><br>
+    🔄 Повторная игра доступна через <b>24 часа</b>
+  </div>
+  <button class="btn" onclick="startGame()">🦐 ИГРАТЬ!</button>
+</div>
+
+<div id="s-game">
+  <div id="hud">
+    <div class="hb">⏱ <span id="ht">0</span>с</div>
+    <div class="hb">🎁 <span id="hd">0</span>%</div>
+  </div>
+  <canvas id="gc"></canvas>
+</div>
+
+<div id="s-result">
+  <div class="rt" id="rttl">🦐 Молодец!</div>
+  <div class="rs" id="rsc"></div>
+  <div class="pb">
+    <div class="pl">Твой промокод на скидку:</div>
+    <div class="pc" id="pc" onclick="cp()">—</div>
+    <div class="pd" id="pd"></div>
+    <div class="pe" id="pe"></div>
+    <div class="ch">👆 Нажми на код, чтобы скопировать</div>
+    <div class="cm" id="cm">✅ Скопировано!</div>
+  </div>
+  <button class="btn" onclick="goHome()">↩ На главную</button>
+</div>
+
+<div id="s-wait">
+  <div class="wt">⏳ Уже играли!</div>
+  <div class="wtx">Вы уже получили промокод сегодня.<br>Возвращайтесь через:</div>
+  <div class="tb"><span class="tl">ОСТАЛОСЬ ЖДАТЬ</span><span id="wti">00:00:00</span></div>
+  <div class="wtx" id="ep"></div>
+  <button class="btn" onclick="goHome()">↩ Назад</button>
+</div>
+
+<script>
+const SK='sg1';
+function gd(){try{return JSON.parse(localStorage.getItem(SK))||{};}catch{return{};}}
+function sd(d){localStorage.setItem(SK,JSON.stringify(d));}
+function canPlay(){const d=gd();if(!d.t)return true;return Date.now()-d.t>86400000;}
+function genCode(){const c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='SHRIMP';for(let i=0;i<4;i++)s+=c[Math.floor(Math.random()*c.length)];return s;}
+function show(id){document.querySelectorAll('[id^="s-"]').forEach(e=>e.classList.remove('on'));document.getElementById(id).classList.add('on');}
+function goHome(){if(!canPlay()){showWait();return;}show('s-start');}
+let wi=null;
+function showWait(){
+  const d=gd();show('s-wait');
+  if(d.code){document.getElementById('ep').innerHTML=d.disc>0?`Ваш промокод: <b style="color:#00e5ff;font-size:1.2em">${d.code}</b><br>Скидка: <b style="color:#4caf50">${d.disc}%</b>`:'В прошлый раз скидка не получена.';}
+  if(wi)clearInterval(wi);
+  function tick(){
+    const dd=gd();const left=Math.max(0,86400000-(Date.now()-dd.t));
+    const h=Math.floor(left/3600000),m=Math.floor((left%3600000)/60000),s=Math.floor((left%60000)/1000);
+    document.getElementById('wti').textContent=`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+    if(left<=0){clearInterval(wi);show('s-start');}
+  }
+  tick();wi=setInterval(tick,1000);
+}
+function cp(){
+  const code=document.getElementById('pc').textContent;
+  try{navigator.clipboard.writeText(code);}catch(e){}
+  const m=document.getElementById('cm');m.style.opacity='1';setTimeout(()=>m.style.opacity='0',2000);
+}
+function disc(s){if(s<5)return 0;if(s<10)return 5;if(s<20)return 10;if(s<30)return 15;return 20;}
+
+// Bubbles
+(function(){const bg=document.getElementById('bg');for(let i=0;i<14;i++){const b=document.createElement('div');b.className='bub';const sz=10+Math.random()*28;b.style.cssText=`width:${sz}px;height:${sz}px;left:${Math.random()*100}%;animation-duration:${7+Math.random()*10}s;animation-delay:-${Math.random()*16}s;`;bg.appendChild(b);}})();
+
+const CW=390,CH=600;
+let canvas,ctx,running=false,sh,sws,parts,gt,lts,swt,spd;
+// countdown state
+let countdown=0, countdownStart=0, gamePhase='idle'; // phases: idle, countdown, playing
+
+function startGame(){
+  if(!canPlay()){showWait();return;}
+  canvas=document.getElementById('gc');canvas.width=CW;canvas.height=CH;ctx=canvas.getContext('2d');
+  sh={x:80,y:CH/2,vy:0,w:46,h:28,alive:true,angle:0};
+  sws=[];parts=[];gt=0;lts=0;swt=0;spd=3;
+  gamePhase='countdown';countdown=3;countdownStart=0;
+  running=true;
+  show('s-game');
+  canvas.ontouchstart=e=>{e.preventDefault();if(gamePhase==='playing'&&sh.alive)flap();};
+  canvas.onmousedown=()=>{if(gamePhase==='playing'&&sh.alive)flap();};
+  requestAnimationFrame(gf);
+}
+function flap(){sh.vy=-9.2;for(let i=0;i<5;i++)parts.push({x:sh.x,y:sh.y,vx:-1-Math.random()*2,vy:(Math.random()-.5)*2,life:1,sz:3+Math.random()*3,col:'#00e5ff'});}
+function spawn(){const mh=55,mx=CH-170-mh,th=mh+Math.random()*mx;sws.push({x:CW+20,th,by:th+170});}
+
+function gf(ts){
+  if(!running)return;
+  const dt=lts?Math.min((ts-lts)/16.67,3):1;lts=ts;
+
+  if(gamePhase==='countdown'){
+    // during countdown shrimp gently bobs, no physics, no seaweeds
+    gt=0;
+    if(!countdownStart)countdownStart=ts;
+    const elapsed=(ts-countdownStart)/1000;
+    countdown=3-Math.floor(elapsed);
+    if(elapsed>=3){
+      gamePhase='playing';
+      countdown=0;
+    }
+    drawBase();
+    drawSh();
+    // draw countdown number
+    const num=3-Math.floor(elapsed);
+    if(num>0){
+      const pulse=1+Math.sin(elapsed*Math.PI*2)*0.1;
+      ctx.save();
+      ctx.globalAlpha=Math.min(1,(elapsed%1)<0.5?1:2-elapsed%1*2+0.4);
+      ctx.font=`bold ${Math.floor(120*pulse)}px Arial`;
+      ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillStyle='#fff';ctx.shadowColor='#00e5ff';ctx.shadowBlur=30;
+      ctx.fillText(num,CW/2,CH/2);
+      ctx.restore();
+    } else {
+      // show GO
+      const goT=elapsed-3; // not reached, handled by gamePhase change
+    }
+    requestAnimationFrame(gf);return;
+  }
+
+  // PLAYING
+  gt+=dt*16.67;
+  const el=gt/1000;spd=3+el*.045;
+  document.getElementById('ht').textContent=Math.floor(el);
+  document.getElementById('hd').textContent=disc(Math.floor(el));
+  swt+=dt*16.67;if(swt>1500){spawn();swt=0;}
+  if(sh.alive){sh.vy+=0.45*dt;sh.y+=sh.vy*dt;sh.angle=Math.min(Math.max(sh.vy*3,-25),45);}
+  else{sh.vy+=0.45*dt;sh.y+=sh.vy*dt;sh.angle+=5*dt;}
+  for(let s of sws)s.x-=spd*dt;
+  if(sh.alive){
+    const l=sh.x-sh.w/2+8,r=sh.x+sh.w/2-8,t=sh.y-sh.h/2+6,b=sh.y+sh.h/2-6;
+    if(t<0||b>CH)die();
+    for(let s of sws){if(r>s.x&&l<s.x+58){if(t<s.th||b>s.by){die();break;}}}
+  }else if(sh.y>CH+120){endGame();return;}
+  for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=.04*dt;if(p.life<=0)parts.splice(i,1);}
+  sws=sws.filter(s=>s.x>-80);draw();requestAnimationFrame(gf);
+}
+
+function die(){
+  if(!sh.alive)return;sh.alive=false;
+  for(let i=0;i<14;i++){const a=Math.PI*2*i/14;parts.push({x:sh.x,y:sh.y,vx:Math.cos(a)*(2+Math.random()*3),vy:Math.sin(a)*(2+Math.random()*3),life:1.5,sz:4+Math.random()*5,col:'#ff6b6b'});}
+}
+function endGame(){
+  running=false;gamePhase='idle';
+  const el=Math.floor(gt/1000),d=disc(el),code=genCode(),now=Date.now();
+  sd({t:now,code,disc:d,el});
+  const exp=new Date(now+86400000);
+  const es=exp.toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+  document.getElementById('rttl').textContent=d>=20?'🏆 Невероятно!':d>=10?'🦐 Молодец!':'😅 Неплохо!';
+  document.getElementById('rsc').textContent=`Ты продержался ${el} сек`;
+  document.getElementById('pc').textContent=code;
+  document.getElementById('pd').textContent=d>0?`🎉 Скидка ${d}% на твой заказ!`:'Продержись хотя бы 5 секунд для скидки!';
+  document.getElementById('pe').textContent=d>0?`Действует до ${es}`:'';
+  document.getElementById('cm').style.opacity='0';
+  setTimeout(()=>show('s-result'),500);
+}
+
+function drawBase(){
+  const g=ctx.createLinearGradient(0,0,0,CH);g.addColorStop(0,'#051525');g.addColorStop(.5,'#0a2040');g.addColorStop(1,'#051525');ctx.fillStyle=g;ctx.fillRect(0,0,CW,CH);
+  ctx.save();ctx.globalAlpha=.035;ctx.fillStyle='#00e5ff';
+  for(let i=0;i<5;i++){ctx.beginPath();ctx.arc(((gt*.015*(i+1)*41)%CW),((gt*.009*(i+1)*27+i*130)%CH),35+i*12,0,Math.PI*2);ctx.fill();}
+  ctx.restore();
+}
+
+function draw(){
+  drawBase();
+  for(let s of sws)drawSW(s);
+  for(let p of parts){ctx.save();ctx.globalAlpha=p.life;ctx.fillStyle=p.col;ctx.beginPath();ctx.arc(p.x,p.y,p.sz,0,Math.PI*2);ctx.fill();ctx.restore();}
+  drawSh();
+  const v=ctx.createRadialGradient(CW/2,CH/2,CH*.3,CW/2,CH/2,CH*.85);v.addColorStop(0,'transparent');v.addColorStop(1,'rgba(0,0,0,.45)');ctx.fillStyle=v;ctx.fillRect(0,0,CW,CH);
+}
+
+function drawSW(s){const t=gt*.002;drawStrip(s.x,0,s.th,true,t+s.x*.01);drawStrip(s.x,s.by,CH-s.by,false,t+s.x*.01+1.2);}
+function drawStrip(x,sy,h,ft,t){
+  const sh2=30,segs=Math.ceil(h/sh2);
+  for(let i=0;i<segs;i++){
+    const pr=(i+.5)/segs,sway=Math.sin(t+pr*Math.PI*2)*9*pr;
+    const cy=ft?sy+(i+.5)*sh2:sy+h-(i+.5)*sh2,cx=x+29+sway;
+    const hue=125+pr*25;
+    const lg=ctx.createLinearGradient(cx-24,cy,cx+24,cy);
+    lg.addColorStop(0,`hsl(${hue},65%,20%)`);lg.addColorStop(.5,`hsl(${hue},70%,30%)`);lg.addColorStop(1,`hsl(${hue},65%,20%)`);
+    ctx.beginPath();ctx.ellipse(cx,cy,22,sh2/2+3,Math.sin(t+pr)*.25,0,Math.PI*2);ctx.fillStyle=lg;ctx.fill();
+    ctx.strokeStyle=`hsl(${hue},60%,18%)`;ctx.lineWidth=1.5;
+    const y1=ft?sy+i*sh2:sy+h-i*sh2,y2=ft?y1+sh2:y1-sh2;
+    ctx.beginPath();ctx.moveTo(cx,y1);ctx.lineTo(cx,y2);ctx.stroke();
+  }
+}
+
+function drawSh(){
+  ctx.save();
+  ctx.translate(sh.x,sh.y);
+  ctx.rotate(sh.angle*Math.PI/180);
+  ctx.scale(-1,1); // ← зеркало: теперь мордой вправо (по направлению движения)
+  const t=gt*.006,bob=sh.alive?Math.sin(t)*1.5:0;
+  if(sh.alive){ctx.shadowColor='#ff8a65';ctx.shadowBlur=14;}
+  const bg2=ctx.createLinearGradient(-sh.w/2,0,sh.w/2,0);
+  bg2.addColorStop(0,sh.alive?'#ff7043':'#666');bg2.addColorStop(.5,sh.alive?'#ff9a70':'#999');bg2.addColorStop(1,sh.alive?'#ff7043':'#666');
+  ctx.beginPath();ctx.ellipse(2,bob,sh.w/2,sh.h/2-1,0,0,Math.PI*2);ctx.fillStyle=bg2;ctx.fill();
+  ctx.strokeStyle=sh.alive?'#d84315':'#555';ctx.lineWidth=1;
+  for(let i=-3;i<=3;i++){ctx.beginPath();ctx.moveTo(i*6,-sh.h/2+4+bob);ctx.lineTo(i*6,sh.h/2-4+bob);ctx.stroke();}
+  ctx.fillStyle=sh.alive?'#ff5722':'#666';
+  ctx.beginPath();ctx.moveTo(sh.w/2-2,bob);ctx.lineTo(sh.w/2+12,-8+bob);ctx.lineTo(sh.w/2+15,bob);ctx.lineTo(sh.w/2+12,8+bob);ctx.closePath();ctx.fill();
+  if(sh.alive){
+    ctx.strokeStyle='#ffccbc';ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.moveTo(-sh.w/2+4,-4+bob);ctx.quadraticCurveTo(-sh.w/2-12,-18+bob,-sh.w/2-20,-10+bob);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(-sh.w/2+4,-2+bob);ctx.quadraticCurveTo(-sh.w/2-10,10+bob,-sh.w/2-18,14+bob);ctx.stroke();
+    ctx.shadowBlur=0;
+    ctx.fillStyle='#1a1a1a';ctx.beginPath();ctx.arc(-sh.w/2+8,-3+bob,4,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-sh.w/2+7,-4+bob,1.5,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle='#ffab91';ctx.lineWidth=1;
+    for(let i=-2;i<=1;i++){const ls=Math.sin(t*3+i)*5;ctx.beginPath();ctx.moveTo(i*7,sh.h/2-4+bob);ctx.lineTo(i*7+ls,sh.h/2+10+bob);ctx.stroke();}
+  }
+  ctx.restore();
+}
+
+window.onload=()=>{if(!canPlay())showWait();else show('s-start');};
+</script>
+</body>
+</html>
